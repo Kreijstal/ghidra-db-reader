@@ -87,7 +87,6 @@ def extract_from_db(db_path: Path, args) -> list:
     """Extract symbols from a single database file."""
     db = GhidraDatabase(db_path)
     symbols = db.get_symbols()
-    db.close()
 
     if not symbols:
         return []
@@ -118,7 +117,7 @@ def format_text(symbols: list, db_name: str = ""):
         return
 
     # Summary
-    type_counts = Counter(s["type"] for s in symbols)
+    type_counts = Counter(s["symbol_type_name"] for s in symbols)
     named = sum(1 for s in symbols if s["name"])
     renamed = sum(1 for s in symbols if s["name"] and not is_auto_generated(s["name"]))
 
@@ -136,7 +135,7 @@ def format_text(symbols: list, db_name: str = ""):
     print(f"  {'-'*18}  {'-'*10}  {'-'*40}")
 
     for sym in symbols:
-        print(f"  {sym['address']:<20s} {sym['type']:<12s} {sym['name']}")
+        print(f"  {sym['address']:<20s} {sym['symbol_type_name']:<12s} {sym['name']}")
 
 
 def format_json(symbols: list, db_name: str = "") -> str:
@@ -144,7 +143,7 @@ def format_json(symbols: list, db_name: str = "") -> str:
     output = {
         "database": str(db_name),
         "total": len(symbols),
-        "by_type": dict(Counter(s["type"] for s in symbols)),
+        "by_type": dict(Counter(s["symbol_type_name"] for s in symbols)),
         "symbols": symbols,
     }
     return json.dumps(output, indent=2)
@@ -252,11 +251,14 @@ Examples:
                         "database",
                         "address",
                         "name",
-                        "type",
-                        "type_id",
-                        "string_data",
+                        "symbol_type_name",
+                        "symbol_type",
                         "flags",
+                        "address_key",
+                        "namespace",
+                        "key",
                     ],
+                    extrasaction="ignore",
                 )
                 writer.writeheader()
                 for db_path, symbols in all_results.items():
