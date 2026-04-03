@@ -169,11 +169,16 @@ def find_project_databases(project_path: Path) -> list:
     if not rep_dir or not rep_dir.exists():
         return databases
 
-    # Search for db.*.gbf files
-    for db_dir in rep_dir.rglob("~*.db"):
-        for gbf in sorted(db_dir.glob("db.*.gbf")):
-            # Prefer db.1.gbf (main database) over journals
-            databases.append(gbf)
+    # Search for db.*.gbf files, preferring db.1.gbf (main database)
+    for db_dir in sorted(rep_dir.rglob("~*.db")):
+        main_db = db_dir / "db.1.gbf"
+        if main_db.exists():
+            databases.append(main_db)
+        else:
+            # Fall back to highest numbered db file
+            journals = sorted(db_dir.glob("db.*.gbf"))
+            if journals:
+                databases.append(journals[-1])
 
     return databases
 
